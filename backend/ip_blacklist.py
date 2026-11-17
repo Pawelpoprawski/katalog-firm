@@ -41,12 +41,16 @@ def load_blacklist() -> set[str]:
 
 
 def get_client_ip(request: Request) -> str:
-    """Extract client IP from request."""
-    # Check X-Forwarded-For header (for proxies/load balancers)
-    if "x-forwarded-for" in request.headers:
-        return request.headers["x-forwarded-for"].split(",")[0].strip()
-    
-    # Fall back to direct client IP
+    """Prawdziwe IP odwiedzającego: CF-Connecting-IP (Cloudflare) -> X-Real-IP (nginx, od 17.11.2026 z real_ip
+    za Cloudflare) -> ostatni wpis X-Forwarded-For. Pierwszego wpisu XFF NIE bierzemy - klient może go podrobić
+    i obejść blokadę."""
+    for h in ("cf-connecting-ip", "x-real-ip"):
+        v = request.headers.get(h, "").strip()
+        if v:
+            return v
+    xff = [ip.strip() for ip in request.headers.get("x-forwarded-for", "").split(",") if ip.strip()]
+    if xff:
+        return xff[-1]
     return request.client.host if request.client else "unknown"
 
 
