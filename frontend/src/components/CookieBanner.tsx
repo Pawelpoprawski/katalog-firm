@@ -6,7 +6,7 @@
 "use client";
 
 // Ten sam baner co na portalu: wybór raz dla całej domeny (portal, katalog, praca). „Odrzucam” blokuje treści zewnętrzne
-// (Google Maps, YouTube, GetYourGuide). Linki do polityki bez basePath - jedna polityka na portalu.
+// (Google Maps, GetYourGuide; YouTube od 20.11.2026 bez zgody). Linki do polityki bez basePath - jedna polityka na portalu.
 
 import { useEffect, useState } from "react";
 import { onConsentOpen, readConsent, saveConsent, type ConsentChoice } from "@/lib/consent";
@@ -36,7 +36,7 @@ export default function CookieBanner() {
           <div className="min-w-0">
             <p className="font-display text-base font-bold text-[#16243B]">Pliki cookie</p>
             <p className="mt-1 text-sm leading-relaxed text-[#3A4658]">
-              Nie używamy reklam ani śledzenia. Za Twoją zgodą wczytamy też treści z zewnątrz: mapy Google, filmy YouTube
+              Nie używamy reklam ani śledzenia. Za Twoją zgodą wczytamy też treści z zewnątrz: mapy Google
               i oferty wycieczek GetYourGuide. Te serwisy zapisują własne pliki cookie. Szczegóły w{" "}
               <a href="/polityka-prywatnosci/#cookies" className="font-semibold text-[#E1002A] underline-offset-2 hover:underline">polityce prywatności</a>.
             </p>
