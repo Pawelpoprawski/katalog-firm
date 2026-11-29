@@ -115,10 +115,10 @@ function Dropdown({ item }: { item: PortalNavItem }) {
 
 // Szybkie linki na mobilnej belce — te same co na portalu (HeaderNav.tsx).
 const QUICK_LINKS = [
-  { label: "Forum", href: "/forum" },
   { label: "Praca", href: "/praca-w-szwajcarii/oferty" },
-  { label: "Usługi", href: "/katalog-firm" },
-  { label: "Turystyka", href: "/turystyka" },
+  { label: "Forum", href: "/forum" },
+  { label: "Ogłoszenia", href: "/ogloszenia/" },
+  { label: "Usługi", href: "/uslugi/" },
 ];
 
 export default function PortalBar({ nav, chfRate }: { nav: PortalNavItem[]; chfRate?: string | null }) {
@@ -194,7 +194,7 @@ export default function PortalBar({ nav, chfRate }: { nav: PortalNavItem[]; chfR
               <a
                 key={q.label}
                 href={q.href}
-                className="px-1.5 py-3 text-[13px] font-semibold uppercase tracking-wide text-white/90 no-underline hover:text-white"
+                className="px-1 py-3 text-[12px] font-semibold uppercase tracking-normal text-white/90 no-underline hover:text-white min-[380px]:px-1.5 min-[380px]:text-[13px] min-[380px]:tracking-wide"
               >
                 {q.label}
               </a>
