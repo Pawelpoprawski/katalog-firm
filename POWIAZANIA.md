@@ -117,13 +117,13 @@ _Wygenerowane automatycznie. Odśwież: `python scripts/powiazania.py`._
 | GET | `/companies/{company_id}/photo/{photo_index}` | `backend/routers/companies.py:443` get_company_photo() | — |
 | POST | `/companies/{company_id}/view` | `backend/routers/companies.py:341` increment_view() | `frontend/src/app/edycja/[token]/page.tsx`<br>`frontend/src/app/firma/[slug]/CompanyPageClient.tsx`<br>`frontend/src/app/firma/[slug]/page.tsx` |
 | GET | `/firma-test` | `frontend/src/app/firma-test/route.ts:12` GET() | — |
-| GET | `/health` | `backend/main.py:100` health() | `[_recon] deploy_git_katalog.py` |
+| GET | `/health` | `backend/main.py:127` health() | `[_recon] deploy_git_katalog.py` |
 | GET | `/homepage-test` | `frontend/src/app/homepage-test/route.ts:12` GET() | — |
 | GET | `/reports/` | `backend/routers/reports.py:18` list_reports() | `frontend/src/app/companies/[slug]/page.tsx` |
 | POST | `/reports/` | `backend/routers/reports.py:23` create_report() | `frontend/src/app/companies/[slug]/page.tsx` |
 | GET | `/reviews/` | `backend/routers/reviews.py:23` list_reviews() | `frontend/src/app/admin/page.tsx`<br>`frontend/src/app/companies/[slug]/page.tsx`<br>`frontend/src/app/firma/[slug]/CompanyPageClient.tsx` |
 | POST | `/reviews/` | `backend/routers/reviews.py:29` create_review() | `frontend/src/app/admin/page.tsx`<br>`frontend/src/app/companies/[slug]/page.tsx`<br>`frontend/src/app/firma/[slug]/CompanyPageClient.tsx` |
-| GET | `/settings` | `backend/main.py:105` get_public_settings() | `frontend/src/app/admin/page.tsx`<br>`frontend/src/app/page.tsx` |
+| GET | `/settings` | `backend/main.py:132` get_public_settings() | `frontend/src/app/admin/page.tsx`<br>`frontend/src/app/page.tsx` |
 | GET | `/sitemap.xml` | `frontend/src/app/sitemap.xml/route.ts:66` GET() | `[web] src/app/robots.ts`<br>`deploy_seo.py`<br>`frontend/src/app/robots.ts` |
 
 ### Strony (URL -> plik)

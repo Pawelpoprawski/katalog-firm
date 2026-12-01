@@ -2,7 +2,8 @@
 # Cel: start backendu katalogu (FastAPI): middleware (bezpieczeństwo, analityka, czarna lista IP), routery,
 #   scheduler auto-publikacji, /health, publiczne /settings.
 # Przy zmianie: na serwerze pm2 katalog-psz-backend :8201 (uvicorn backend.main:app); nginx /katalog-firm/api/
-#   -> :8201. Nowy router = include_router tutaj.
+#   -> :8201. Nowy router = include_router tutaj. /images/ obsługuje ObrazkiProsto z pominięciem middleware (og:image
+#   firm dla Facebooka: bez gzip, z Content-Length) - nowe middleware dodawać PRZED nim.
 # AUTO wywoływany z: [_recon] deploy_git_katalog.py, frontend/src/app/admin/page.tsx, frontend/src/app/page.tsx
 # AUTO endpoint: GET /health, GET /settings
 # /POWIĄZANIA
@@ -12,6 +13,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import PlainTextResponse
 from slowapi.middleware import SlowAPIMiddleware
 
 # Allow running both as module (`python -m backend.main`) and as script (`python main.py` inside backend/)
@@ -87,6 +90,30 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+class ObrazkiProsto:
+    """Zdjęcia firm (/images/...) z pominięciem wszystkich middleware (dodane jako ostatnie = najbardziej zewnętrzne).
+    GZip i middleware typu @app.middleware("http") robiły z JPEG/WebP odpowiedź gzip + chunked bez Content-Length,
+    a skaner Facebooka odrzucał takie og:image jako „Corrupted Image” (01.12.2026). Tu: zwykły plik z
+    Content-Length, ETag i Last-Modified (StaticFiles)."""
+
+    def __init__(self, app, katalog: str):
+        self.app = app
+        self.pliki = StaticFiles(directory=katalog)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["path"].startswith("/images/"):
+            scope = {**scope, "path": scope["path"][len("/images"):], "raw_path": scope["path"][len("/images"):].encode(), "root_path": ""}
+            try:
+                await self.pliki(scope, receive, send)
+            except StarletteHTTPException as e:  # brak pliku / zła metoda - poza stosem FastAPI nikt tego nie złapie
+                await PlainTextResponse("Not Found" if e.status_code == 404 else e.detail, status_code=e.status_code)(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(ObrazkiProsto, katalog=images_dir)
 
 
 @app.on_event("startup")
