@@ -2,7 +2,7 @@
  * Cel: KOPIA web/src/lib/consent.ts - zgoda na pliki cookie wspólna dla całej domeny (ciasteczko psz_consent, Path=/).
  * Przy zmianie: zmieniaj RAZEM z web/src/lib/consent.ts i praca/frontend/src/lib/consent.ts drugiego repo (ta sama nazwa ciasteczka,
  *   format v1.<wybór>.<id>.<czas> i zdarzenia). Log wyboru idzie do portalu: POST /api/consent/ (bez basePath - ta sama domena).
- * AUTO używany przez: frontend/src/app/dodaj/page.tsx, frontend/src/app/edycja/[token]/page.tsx, frontend/src/app/page.tsx, frontend/src/components/CookieBanner.tsx, frontend/src/components/CookieSettingsLink.tsx, frontend/src/components/ExternalGate.tsx
+ * AUTO używany przez: frontend/src/app/dodaj/page.tsx, frontend/src/app/edycja/[token]/page.tsx, frontend/src/app/page.tsx, frontend/src/components/CookieBanner.tsx, frontend/src/components/CookieSettingsLink.tsx, frontend/src/components/ExternalGate.tsx, frontend/src/components/UmamiZdarzenia.tsx
  */
 "use client";
 

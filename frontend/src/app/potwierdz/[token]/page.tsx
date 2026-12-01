@@ -1,12 +1,14 @@
 /** POWIĄZANIA
  * Cel: potwierdzenie aktywności firmy z linku w mailu (token).
- * Przy zmianie: API /companies/confirm-token.
+ * Przy zmianie: API /companies/confirm-token. Zdarzenia Umami katalog_firma_potwierdzenie_* (lib/track.ts) - bez
+ *   tokenu w data.
  * AUTO adres strony: /potwierdz/[token]
  */
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { track } from "@/lib/track";
 
 export default function ConfirmByTokenPage({ params }: { params: { token: string } }) {
     const [state, setState] = useState<"loading" | "success" | "error">("loading");
@@ -23,15 +25,18 @@ export default function ConfirmByTokenPage({ params }: { params: { token: string
             .then(async (res) => {
                 const data = await res.json();
                 if (res.ok) {
+                    track("katalog_firma_potwierdzenie_wyslane", { tryb: "link" });
                     setState("success");
                     setMessage(data.message || "Aktywność potwierdzona.");
                     setCompanyName(data.company_name || "");
                 } else {
+                    track("katalog_firma_potwierdzenie_blad", { tryb: "link", status: res.status });
                     setState("error");
                     setMessage(data.detail || "Nie udało się potwierdzić. Link może być nieprawidłowy.");
                 }
             })
             .catch(() => {
+                track("katalog_firma_potwierdzenie_blad", { tryb: "link", status: 0 });
                 setState("error");
                 setMessage("Nie można połączyć się z serwerem. Spróbuj ponownie za chwilę.");
             });

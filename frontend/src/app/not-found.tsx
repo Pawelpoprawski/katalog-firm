@@ -20,7 +20,7 @@ export default function NotFound() {
         <Link href="/" className="btn-hays">
           Wróć na stronę główną
         </Link>
-        <Link href="/dodaj" className="btn-hays-outline">
+        <Link href="/dodaj" data-zdarzenie="katalog_firma_dodaj_cta_klik" data-zdarzenie-z="404" className="btn-hays-outline">
           Dodaj firmę
         </Link>
       </div>

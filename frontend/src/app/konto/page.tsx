@@ -1,6 +1,6 @@
 /** POWIĄZANIA
  * Cel: strona konta użytkownika katalogu.
- * Przy zmianie: logowanie w app/login.
+ * Przy zmianie: logowanie w app/login. Zdarzenie Umami katalog_konto_wyloguj_klik (lib/track.ts).
  * AUTO adres strony: /konto
  */
 "use client";
@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { track } from "@/lib/track";
 
 type User = {
   id: number;
@@ -112,6 +113,7 @@ export default function AccountPage() {
               </Link>
               <button
                 onClick={() => {
+                  track("katalog_konto_wyloguj_klik");
                   if (typeof window !== "undefined") {
                     localStorage.removeItem("user");
                     router.push("/");

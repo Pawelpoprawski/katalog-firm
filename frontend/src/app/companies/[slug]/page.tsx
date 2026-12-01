@@ -1,6 +1,7 @@
 /** POWIĄZANIA
  * Cel: STARA (angielska) strona firmy - nadal działa (200), kanoniczna to /firma/<slug>.
- * Przy zmianie: duplikat treści /firma - kandydat do przekierowania 301 albo usunięcia (decyzja SEO).
+ * Przy zmianie: duplikat treści /firma - kandydat do przekierowania 301 albo usunięcia (decyzja SEO). Jedyne miejsce
+ *   ze zgłoszeniem opinii (POST /reports/) - zdarzenie Umami katalog_zgloszenie_wyslane/_blad (lib/track.ts).
  * AUTO adres strony: /companies/[slug]
  */
 "use client";
@@ -11,6 +12,7 @@ import { notFound } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Company } from "@/types";
 import { resolveImageUrl } from "@/lib/utils";
+import { track } from "@/lib/track";
 
 type Props = { params: { slug: string } };
 
@@ -576,11 +578,13 @@ export default function CompanyPage({ params }: Props) {
                             try {
                               const reason = prompt("Dlaczego zgłaszasz tę recenzję?");
                               if (!reason) return;
-                              await fetch(`${apiUrl}/reports/`, {
+                              const rep = await fetch(`${apiUrl}/reports/`, {
                                 method: "POST",
                                 headers: { "Content-Type": "application/json" },
                                 body: JSON.stringify({ review_id: r.id, reason })
                               });
+                              // Umami - bez treści zgłoszenia
+                              track(rep.ok ? "katalog_zgloszenie_wyslane" : "katalog_zgloszenie_blad", { firma: company.id, typ: "opinia", status: rep.status });
                               alert("Dziękujemy za zgłoszenie. Zostanie ono przeanalizowane.");
                             } catch (e) {
                               alert("Nie udało się zgłosić recenzji. Spróbuj ponownie później.");

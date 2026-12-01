@@ -1,12 +1,14 @@
 /** POWIĄZANIA
  * Cel: archiwizacja firmy z linku w mailu (token).
- * Przy zmianie: API /companies/archive-token; link generują skrypty send_*.py.
+ * Przy zmianie: API /companies/archive-token; link generują skrypty send_*.py. Zdarzenia Umami
+ *   katalog_firma_archiwizacja_* (lib/track.ts) - bez tokenu w data.
  * AUTO adres strony: /archiwizuj/[token]
  */
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
+import { track } from "@/lib/track";
 
 export default function ArchiveByTokenPage({ params }: { params: { token: string } }) {
     const [state, setState] = useState<"confirm" | "loading" | "success" | "error">("confirm");
@@ -15,6 +17,7 @@ export default function ArchiveByTokenPage({ params }: { params: { token: string
 
     const archive = () => {
         setState("loading");
+        track("katalog_firma_archiwizacja_klik");
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
         fetch(`${apiUrl}/companies/archive-token`, {
             method: "POST",
@@ -24,15 +27,18 @@ export default function ArchiveByTokenPage({ params }: { params: { token: string
             .then(async (res) => {
                 const data = await res.json();
                 if (res.ok) {
+                    track("katalog_firma_archiwizacja_wyslana");
                     setState("success");
                     setMessage(data.message || "Usługa została zawieszona.");
                     setCompanyName(data.company_name || "");
                 } else {
+                    track("katalog_firma_archiwizacja_blad", { status: res.status });
                     setState("error");
                     setMessage(data.detail || "Nie udało się zawiesić usługi. Link może być nieprawidłowy.");
                 }
             })
             .catch(() => {
+                track("katalog_firma_archiwizacja_blad", { status: 0 });
                 setState("error");
                 setMessage("Nie można połączyć się z serwerem. Spróbuj ponownie za chwilę.");
             });

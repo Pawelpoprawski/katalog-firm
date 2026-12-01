@@ -1,6 +1,6 @@
 /** POWIĄZANIA
  * Cel: logowanie do konta katalogu.
- * Przy zmianie: API /auth/login.
+ * Przy zmianie: API /auth/login. Zdarzenia Umami katalog_konto_logowanie_* (lib/track.ts).
  * AUTO adres strony: /login
  */
 "use client";
@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { track } from "@/lib/track";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -30,9 +31,11 @@ export default function LoginPage() {
       });
 
       if (!res.ok) {
+        track("katalog_konto_logowanie_blad", { status: res.status });
         const data = await res.json();
         throw new Error(data.detail || "Błąd logowania");
       }
+      track("katalog_konto_logowanie_wyslane");
 
       const user = await res.json();
       // Store user in localStorage (in production, use proper session management)

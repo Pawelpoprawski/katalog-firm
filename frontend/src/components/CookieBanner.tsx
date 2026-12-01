@@ -1,6 +1,7 @@
 /** POWIĄZANIA
  * Cel: KOPIA banera zgody na pliki cookie z portalu (web/src/components/consent/CookieBanner.tsx), kolory wpisane na sztywno.
  * Przy zmianie: tekst i wygląd trzymaj jak w portalu i w drugim repo; logika w lib/consent.ts (wspólne ciasteczko psz_consent).
+ *   Zdarzenie Umami katalog_cookie_wybor_klik (lib/track.ts).
  * AUTO używany przez: frontend/src/app/layout.tsx
  */
 "use client";
@@ -10,6 +11,7 @@
 
 import { useEffect, useState } from "react";
 import { onConsentOpen, readConsent, saveConsent, type ConsentChoice } from "@/lib/consent";
+import { track } from "@/lib/track";
 
 export default function CookieBanner() {
   const [open, setOpen] = useState(false); // decyzja po zamontowaniu (SSR nie zna ciasteczka)
@@ -20,6 +22,7 @@ export default function CookieBanner() {
   if (!open) return null;
 
   function choose(c: ConsentChoice) {
+    track("katalog_cookie_wybor_klik", { wybor: c, z: "baner" });
     saveConsent(c);
     setOpen(false);
   }
@@ -36,7 +39,8 @@ export default function CookieBanner() {
           <div className="min-w-0">
             <p className="font-display text-base font-bold text-[#16243B]">Pliki cookie</p>
             <p className="mt-1 text-sm leading-relaxed text-[#3A4658]">
-              Nie używamy reklam ani śledzenia. Za Twoją zgodą wczytamy też treści z zewnątrz: mapy Google
+              Nie używamy reklam. Za Twoją zgodą zapamiętamy losowy numer do naszych statystyk (bez imienia i e-maila), żeby wiedzieć,
+              ile osób wraca, i wczytamy treści z zewnątrz: mapy Google
               i oferty wycieczek GetYourGuide. Te serwisy zapisują własne pliki cookie. Szczegóły w{" "}
               <a href="/polityka-prywatnosci/#cookies" className="font-semibold text-[#E1002A] underline-offset-2 hover:underline">polityce prywatności</a>.
             </p>

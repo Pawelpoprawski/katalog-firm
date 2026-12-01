@@ -1,11 +1,12 @@
 /** POWIĄZANIA
  * Cel: potwierdzenie aktywności firmy (wariant bez tokenu w ścieżce).
- * Przy zmianie: API /companies/confirm.
+ * Przy zmianie: API /companies/confirm. Zdarzenia Umami katalog_firma_potwierdzenie_* (lib/track.ts) - bez e-maila w data.
  * AUTO adres strony: /potwierdz
  */
 "use client";
 
 import { useState } from "react";
+import { track } from "@/lib/track";
 
 export default function ConfirmActivityPage() {
     const [email, setEmail] = useState("");
@@ -27,12 +28,15 @@ export default function ConfirmActivityPage() {
             const data = await response.json();
 
             if (response.ok) {
+                track("katalog_firma_potwierdzenie_wyslane", { tryb: "email" });
                 setMessage({ type: "success", text: data.message });
                 setEmail("");
             } else {
+                track("katalog_firma_potwierdzenie_blad", { tryb: "email", status: response.status });
                 setMessage({ type: "error", text: data.detail || "Wystąpił błąd" });
             }
         } catch (error) {
+            track("katalog_firma_potwierdzenie_blad", { tryb: "email", status: 0 });
             setMessage({ type: "error", text: "Nie można połączyć się z serwerem" });
         } finally {
             setLoading(false);

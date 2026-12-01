@@ -1,6 +1,6 @@
 /** POWIĄZANIA
  * Cel: edycja ogłoszenia firmy przez zalogowanego właściciela.
- * Przy zmianie: API /companies/{id}.
+ * Przy zmianie: API /companies/{id}. Zdarzenia Umami katalog_firma_edycja_wyslana/_blad z tryb=konto (lib/track.ts).
  * AUTO adres strony: /konto/edytuj/[id]
  */
 "use client";
@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
+import { track } from "@/lib/track";
 
 type Category = {
   id: number;
@@ -118,9 +119,11 @@ export default function EditListingPage() {
       });
 
       if (!res.ok) {
+        track("katalog_firma_edycja_blad", { firma: company.id, status: res.status, tryb: "konto" });
         const data = await res.json();
         throw new Error(data.detail || "Błąd zapisu");
       }
+      track("katalog_firma_edycja_wyslana", { firma: company.id, tryb: "konto" });
 
       router.push("/konto/moje-ogloszenia");
     } catch (err: any) {

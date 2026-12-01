@@ -2,6 +2,7 @@
  * Cel: brandowany ekran błędu renderu (error boundary App Routera) + automatyczne przeładowanie przy
  *   ChunkLoadError (stary HTML z cache Cloudflare wskazuje chunki JS z poprzedniego builda).
  * Przy zmianie: nie może importować niczego, co samo może rzucić błąd. Ten sam mechanizm w portalu (web/src/app/error.tsx).
+ *   Zdarzenia Umami katalog_strona_blad (window.umami wprost) i katalog_strona_blad_ponow_klik (atrybut data-zdarzenie).
  * AUTO plik specjalny Next.js (error) - ładowany przez framework, nie przez import
  */
 "use client";
@@ -47,6 +48,8 @@ function reloadOnceForFreshHtml(): boolean {
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error("Render error:", error);
+    // Umami (bez importu - ten plik nie może zależeć od niczego, co samo może rzucić błąd)
+    try { window.umami?.track("katalog_strona_blad", { chunk: isChunkError(error) }); } catch { /* ignorujemy */ }
     if (isChunkError(error)) {
       reloadOnceForFreshHtml();
       return;
@@ -64,6 +67,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
       <div className="mt-6 flex gap-3">
         <button
           onClick={reset}
+          data-zdarzenie="katalog_strona_blad_ponow_klik"
           className="rounded-full bg-[#E1002A] px-6 py-2.5 text-sm font-semibold uppercase tracking-wide text-white transition-colors hover:bg-[#B8001F]"
         >
           Spróbuj ponownie

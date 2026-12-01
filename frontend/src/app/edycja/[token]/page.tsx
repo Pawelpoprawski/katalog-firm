@@ -1,13 +1,15 @@
 /** POWIĄZANIA
  * Cel: edycja firmy z linku w mailu (token), bez logowania.
  * Przy zmianie: API /companies/by-token/{token}, PUT /companies/{id}; linki generują send_update_reminder.py i
- *   send_photo_request.py.
+ *   send_photo_request.py. Zdarzenia Umami katalog_firma_edycja_* (lib/track.ts); token w adresie maskuje hak
+ *   before-send (lib/umamiMask.ts) - tokenu NIGDY nie wysyłać w data.
  * AUTO adres strony: /edycja/[token]
  */
 "use client";
 import { PlacesConsentNote } from "@/components/ExternalGate";
 import { useConsent } from "@/lib/consent";
 import React, { useEffect, useRef, useState } from "react";
+import { track } from "@/lib/track";
 import Link from "next/link";
 import Image from "next/image";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -266,6 +268,7 @@ export default function EditCompanyPage() {
         const errs = validateStep(step);
         if (Object.keys(errs).length > 0) {
             setErrors(errs);
+            track("katalog_firma_edycja_walidacja_blad", { krok: step + 1, pola: Object.keys(errs).join(",") });
             return;
         }
         goNext();
@@ -342,6 +345,7 @@ export default function EditCompanyPage() {
 
     const updateCompany = async () => {
         setSubmitStatus("loading");
+        track("katalog_firma_edycja_klik", { firma: companyId ?? "" });
         try {
             const imgUrl = await convertBlobUrlToBase64(mainPhoto);
 
@@ -388,12 +392,15 @@ export default function EditCompanyPage() {
 
             if (!res.ok) {
                 const text = await res.text();
+                track("katalog_firma_edycja_blad", { firma: companyId ?? "", status: res.status });
                 throw new Error(`(${res.status}) ${text || "Błąd aktualizacji firmy"}`);
             }
+            track("katalog_firma_edycja_wyslana", { firma: companyId ?? "" });
             setSubmitStatus("success");
             // Redirect to company page or home
             router.push("/");
         } catch (err: any) {
+            if (!/^\(\d+\)/.test(err?.message || "")) track("katalog_firma_edycja_blad", { firma: companyId ?? "", status: 0 }); // sieć / zdjęcia
             setSubmitStatus("error");
             setSubmitError(err.message || "Nie udało się zaktualizować firmy.");
         }

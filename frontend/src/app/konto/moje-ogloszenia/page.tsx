@@ -93,7 +93,7 @@ export default function MyListingsPage() {
             <span className="hays-red-line" />
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0D2240]">Moje ogłoszenia</h1>
           </div>
-          <Link href="/dodaj" className="btn-hays !py-2.5 !px-5 text-sm">
+          <Link href="/dodaj" data-zdarzenie="katalog_firma_dodaj_cta_klik" data-zdarzenie-z="konto" className="btn-hays !py-2.5 !px-5 text-sm">
             + Dodaj nowe
           </Link>
         </div>
@@ -101,7 +101,7 @@ export default function MyListingsPage() {
         {companies.length === 0 ? (
           <div className="rounded-md border-2 border-dashed border-[#E0E3E8] bg-white p-10 text-center">
             <p className="text-[#555] mb-5">Nie masz jeszcze żadnych ogłoszeń.</p>
-            <Link href="/dodaj" className="btn-hays">
+            <Link href="/dodaj" data-zdarzenie="katalog_firma_dodaj_cta_klik" data-zdarzenie-z="konto_puste" className="btn-hays">
               Dodaj pierwsze ogłoszenie
             </Link>
           </div>

@@ -1,15 +1,17 @@
 /** POWIĄZANIA
  * Cel: kliencka lista firm kategorii (filtry, sortowanie).
- * Przy zmianie: API /categories/, /companies/.
+ * Przy zmianie: API /categories/, /companies/. Zdarzenia Umami (lib/track.ts): katalog_szukaj (filtr miasta/oceny,
+ *   raz po zmianie), katalog_sortowanie_klik, katalog_firma_klik.
  * AUTO używany przez: frontend/src/app/kategoria/[slug]/page.tsx
  */
 "use client";
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Company, Category } from "@/types";
 import { resolveImageUrl } from "@/lib/utils";
+import { track } from "@/lib/track";
 export default function CategoryPageClient({ categorySlug, initialCategory = null, initialCompanies = null }: {
   categorySlug: string;
   /** dane z serwera (SSR) - gdy są, strona nie czeka na pobranie w przeglądarce */
@@ -106,6 +108,19 @@ export default function CategoryPageClient({ categorySlug, initialCategory = nul
     setFilteredCompanies(filtered);
   }, [selectedCity, minRating, sortBy, companies]);
 
+  // katalog_szukaj (Umami) po zmianie filtra przez użytkownika - raz, 1 s po ostatniej zmianie.
+  const filtrUzytkownikaRef = useRef(false);
+  useEffect(() => {
+    if (!filtrUzytkownikaRef.current) return;
+    const t = setTimeout(() => {
+      filtrUzytkownikaRef.current = false;
+      track("katalog_szukaj", {
+        z_fraza: false, zrodlo: "kategoria", kategoria: categorySlug, miasto: selectedCity || "wszystkie", ocena_min: minRating,
+      });
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [selectedCity, minRating, categorySlug]);
+
   if (loading) {
     return (
       <div className="bg-[#F5F6F8] min-h-[80vh] py-10">
@@ -163,7 +178,7 @@ export default function CategoryPageClient({ categorySlug, initialCategory = nul
         <div className="bg-white border border-[#E0E3E8] rounded-md p-4 flex flex-wrap gap-3">
           <select
             value={selectedCity}
-            onChange={(e) => setSelectedCity(e.target.value)}
+            onChange={(e) => { filtrUzytkownikaRef.current = true; setSelectedCity(e.target.value); }}
             className="rounded border border-[#E0E3E8] bg-white px-3 py-2 text-sm text-[#0D2240] focus:border-[#E1002A] focus:outline-none focus:ring-2 focus:ring-[#E1002A]/10 transition-all"
             aria-label="Filtruj po mieście"
           >
@@ -177,7 +192,7 @@ export default function CategoryPageClient({ categorySlug, initialCategory = nul
 
           <select
             value={minRating}
-            onChange={(e) => setMinRating(Number(e.target.value))}
+            onChange={(e) => { filtrUzytkownikaRef.current = true; setMinRating(Number(e.target.value)); }}
             className="rounded border border-[#E0E3E8] bg-white px-3 py-2 text-sm text-[#0D2240] focus:border-[#E1002A] focus:outline-none focus:ring-2 focus:ring-[#E1002A]/10 transition-all"
             aria-label="Filtruj po ocenie"
           >
@@ -189,7 +204,10 @@ export default function CategoryPageClient({ categorySlug, initialCategory = nul
 
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as "rating" | "name" | "newest")}
+            onChange={(e) => {
+              track("katalog_sortowanie_klik", { sort: e.target.value, kategoria: categorySlug });
+              setSortBy(e.target.value as "rating" | "name" | "newest");
+            }}
             className="rounded border border-[#E0E3E8] bg-white px-3 py-2 text-sm text-[#0D2240] focus:border-[#E1002A] focus:outline-none focus:ring-2 focus:ring-[#E1002A]/10 transition-all"
             aria-label="Sortuj"
           >
@@ -202,6 +220,7 @@ export default function CategoryPageClient({ categorySlug, initialCategory = nul
             <button
               type="button"
               onClick={() => {
+                track("katalog_szukaj_wyczysc_klik", { zrodlo: "kategoria" });
                 setSelectedCity("");
                 setMinRating(0);
               }}
@@ -223,6 +242,7 @@ export default function CategoryPageClient({ categorySlug, initialCategory = nul
                 Nie znaleziono firm dla wybranych filtrów.{" "}
                 <button
                   onClick={() => {
+                    track("katalog_szukaj_wyczysc_klik", { zrodlo: "kategoria_brak_wynikow" });
                     setSelectedCity("");
                     setMinRating(0);
                   }}
@@ -234,7 +254,7 @@ export default function CategoryPageClient({ categorySlug, initialCategory = nul
             ) : (
               <>
                 Brak firm w tej kategorii.{" "}
-                <Link href="/dodaj" className="font-semibold text-[#E1002A] hover:underline">
+                <Link href="/dodaj" onClick={() => track("katalog_firma_dodaj_cta_klik", { z: "kategoria_pusta" })} className="font-semibold text-[#E1002A] hover:underline">
                   Dodaj firmę za darmo!
                 </Link>
               </>
@@ -246,6 +266,7 @@ export default function CategoryPageClient({ categorySlug, initialCategory = nul
               <Link
                 key={item.id}
                 href={`/firma/${item.slug || item.id}`}
+                onClick={() => track("katalog_firma_klik", { firma: item.id, z: "kategoria", kategoria: categorySlug })}
                 className={`hays-job-card flex flex-col gap-3 rounded-md border bg-white p-5 transition-all no-underline ${item.is_promoted ? "border-[#C5A253] ring-1 ring-[#C5A253]/30" : "border-[#E0E3E8]"}`}
               >
                 <div className="flex gap-3">

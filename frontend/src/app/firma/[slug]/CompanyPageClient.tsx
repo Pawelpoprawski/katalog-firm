@@ -1,7 +1,8 @@
 /** POWIĄZANIA
  * Cel: kliencka część strony firmy (galeria, mapa, opinie, kontakt, liczniki, powrót do wyników).
  * Przy zmianie: API /companies/by-slug, /reviews, /companies/{id}/view|click; zdjęcia przez lib/utils.ts
- *   resolveImageUrl.
+ *   resolveImageUrl. Zdarzenia Umami (lib/track.ts): katalog_kontakt_klik (linki kontaktowe mają data-bez-link-zewn,
+ *   żeby nie liczyły się drugi raz jako link_zewn), katalog_opinia_wyslana/_blad, katalog_udostepnij_*, katalog_firma_klik.
  * AUTO używany przez: frontend/src/app/firma/[slug]/page.tsx
  */
 "use client";
@@ -13,6 +14,7 @@ import { useEffect, useState } from "react";
 import { Company } from "@/types";
 import { resolveImageUrl } from "@/lib/utils";
 import { linkZewnetrzny } from "@/lib/linki";
+import { track } from "@/lib/track";
 
 type Props = {
   company: Company;
@@ -81,6 +83,11 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
     };
     if (company.id) trackView();
   }, [company.id]);
+
+  // Kontakt z firmą (Umami): typ telefon/email/www/mapa/social/inne, kanal doprecyzowuje (whatsapp, facebook...).
+  const kontakt = (typ: "telefon" | "email" | "www" | "mapa" | "social" | "inne", extra?: Record<string, string>) =>
+    track("katalog_kontakt_klik", { firma: company.id, typ, ...extra });
+  const udostepnij = (kanal: string) => track("katalog_udostepnij_kanal_klik", { firma: company.id, kanal });
 
   const handleTrackClick = async () => {
     try {
@@ -260,9 +267,11 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
       setComment("");
       setRating(5);
       setStatus("success");
+      track("katalog_opinia_wyslana", { firma: company.id, ocena: rating });
     } catch (err: any) {
       console.error("[Frontend] POST /reviews/ error:", err);
       setStatus("error");
+      track("katalog_opinia_blad", { firma: company.id, timeout: err?.name === "AbortError" });
       if (err.name === "AbortError") {
         setErrorMsg("Timeout: Backend nie odpowiada. Upewnij się, że backend działa na http://127.0.0.1:8000");
       } else {
@@ -315,6 +324,7 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
           <Link
             href="/"
             onClick={(e) => {
+              track("katalog_firma_wroc_klik", { firma: company.id });
               try {
                 if (sessionStorage.getItem("katalog_z_listy") === "1" && window.history.length > 1) {
                   e.preventDefault();
@@ -340,6 +350,8 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(company.address || `${company.city}, ${company.canton}, Switzerland`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-bez-link-zewn=""
+                  onClick={() => kontakt("mapa", { miejsce: "naglowek" })}
                   className="text-[#555] hover:text-[#E1002A] transition-colors inline-flex items-center gap-1"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -372,6 +384,7 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
               onClick={() => {
                 const images = [company.img, ...(company.photos || [])].filter(Boolean).map(s => resolveImageUrl(s, apiUrl));
                 if (images.length > 0) {
+                  track("katalog_galeria_klik", { firma: company.id, z: "glowne" });
                   setLightboxImage(images[0]);
                   setLightboxIndex(0);
                 }
@@ -393,7 +406,7 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
                   Kontakt
                 </h2>
               <button
-                onClick={() => setShowShareModal(true)}
+                onClick={() => { track("katalog_udostepnij_klik", { firma: company.id }); setShowShareModal(true); }}
                 className="rounded p-2 text-[#888] hover:bg-[#F5F6F8] hover:text-[#E1002A] transition-colors"
                 aria-label="Udostępnij firmę"
               >
@@ -408,7 +421,7 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
                   <svg className="w-4 h-4 text-[#888] mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                   </svg>
-                  <a href={`mailto:${company.email}`} className="text-[#0D2240] hover:text-[#E1002A] break-all transition-colors">
+                  <a href={`mailto:${company.email}`} onClick={() => kontakt("email")} className="text-[#0D2240] hover:text-[#E1002A] break-all transition-colors">
                     {company.email}
                   </a>
                 </div>
@@ -418,7 +431,7 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
                   <svg className="w-4 h-4 text-[#888] mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                   </svg>
-                  <a href={`tel:${company.phone}`} className="text-[#0D2240] hover:text-[#E1002A] transition-colors">
+                  <a href={`tel:${company.phone}`} onClick={() => kontakt("telefon")} className="text-[#0D2240] hover:text-[#E1002A] transition-colors">
                     {company.phone}
                   </a>
                 </div>
@@ -428,7 +441,7 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
                   <svg className="w-4 h-4 text-[#25D366] mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487 2.981 1.287 2.981.858 3.518.804.537-.054 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347M12.05 21.785a9.873 9.873 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884a9.825 9.825 0 016.988 2.898 9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884" />
                   </svg>
-                  <a href={`https://wa.me/${company.whatsapp.replace(/[^0-9]/g, "")}`} target="_blank" rel="noopener noreferrer" className="text-[#0D2240] hover:text-[#E1002A] transition-colors">
+                  <a href={`https://wa.me/${company.whatsapp.replace(/[^0-9]/g, "")}`} target="_blank" rel="noopener noreferrer" data-bez-link-zewn="" onClick={() => kontakt("inne", { kanal: "whatsapp", miejsce: "kontakt" })} className="text-[#0D2240] hover:text-[#E1002A] transition-colors">
                     {company.whatsapp}
                   </a>
                 </div>
@@ -438,7 +451,7 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
                   <svg className="w-4 h-4 text-[#888] mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
                   </svg>
-                  <a href={wwwUrl} target="_blank" rel="noopener noreferrer" className="text-[#0D2240] hover:text-[#E1002A] break-all transition-colors" onClick={handleTrackClick}>
+                  <a href={wwwUrl} target="_blank" rel="noopener noreferrer" data-bez-link-zewn="" className="text-[#0D2240] hover:text-[#E1002A] break-all transition-colors" onClick={() => { kontakt("www"); handleTrackClick(); }}>
                     {company.website.replace(/^https?:\/\//, "")}
                   </a>
                 </div>
@@ -453,6 +466,8 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
                     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(company.address)}`}
                     target="_blank"
                     rel="noopener noreferrer"
+                    data-bez-link-zewn=""
+                    onClick={() => kontakt("mapa", { miejsce: "kontakt" })}
                     className="text-[#0D2240] hover:text-[#E1002A] transition-colors"
                   >
                     {company.address}
@@ -468,7 +483,8 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
                 {fbUrl && (
                   <a
                     href={fbUrl}
-                    onClick={(e) => { e.preventDefault(); window.location.href = fbUrl; }}
+                    data-bez-link-zewn=""
+                    onClick={(e) => { e.preventDefault(); kontakt("social", { kanal: "facebook" }); window.location.href = fbUrl; }}
                     className="flex items-center justify-center w-10 h-10 rounded-full bg-blue-600 text-white hover:bg-blue-700 transition-colors"
                     aria-label="Facebook"
                   >
@@ -478,7 +494,8 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
                 {igUrl && (
                   <a
                     href={igUrl}
-                    onClick={(e) => { e.preventDefault(); window.location.href = igUrl; }}
+                    data-bez-link-zewn=""
+                    onClick={(e) => { e.preventDefault(); kontakt("social", { kanal: "instagram" }); window.location.href = igUrl; }}
                     className="flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400 text-white hover:opacity-90 transition-opacity"
                     aria-label="Instagram"
                   >
@@ -494,6 +511,8 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
                 href={`https://wa.me/${company.whatsapp.replace(/[^0-9]/g, "")}`}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-bez-link-zewn=""
+                onClick={() => kontakt("inne", { kanal: "whatsapp", miejsce: "przycisk" })}
                 className="flex items-center justify-center gap-2 w-full rounded bg-[#25D366] px-4 py-3 text-sm font-semibold text-white hover:bg-[#1ea854] transition-colors"
               >
                 <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" /></svg>
@@ -576,6 +595,7 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
                           key={idx}
                           className="h-28 overflow-hidden rounded border border-[#E0E3E8] bg-[#F5F6F8] cursor-pointer hover:border-[#E1002A] transition-colors flex items-center justify-center group"
                           onClick={() => {
+                            track("katalog_galeria_klik", { firma: company.id, z: "galeria" });
                             setLightboxImage(allImages[imageIndex]);
                             setLightboxIndex(imageIndex);
                           }}
@@ -763,6 +783,7 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
               {relatedCategorySlug && (
                 <Link
                   href={`/kategoria/${relatedCategorySlug}`}
+                  onClick={() => track("katalog_kategoria_klik", { kategoria: relatedCategorySlug, z: "firma_podobne" })}
                   className="text-sm font-semibold text-[#E1002A] hover:underline inline-flex items-center gap-1"
                 >
                   Zobacz wszystkie
@@ -778,6 +799,7 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
                 <Link
                   key={rc.id}
                   href={`/firma/${rc.slug || rc.id}`}
+                  onClick={() => track("katalog_firma_klik", { firma: rc.id, z: "podobne", od: company.id })}
                   className="hays-job-card group flex flex-col rounded-md border border-[#E0E3E8] bg-white overflow-hidden no-underline transition-all"
                 >
                   <div className="h-24 sm:h-28 bg-[#F5F6F8] flex items-center justify-center overflow-hidden">
@@ -922,6 +944,8 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
                 href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(typeof window !== "undefined" ? window.location.href : "")}`}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-bez-link-zewn=""
+                onClick={() => udostepnij("facebook")}
                 className="flex flex-col items-center gap-2 p-3 rounded-xl hover:bg-blue-50 transition-colors"
               >
                 <div className="w-12 h-12 rounded-full bg-[#1877F2] flex items-center justify-center">
@@ -933,6 +957,8 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
                 href={`https://wa.me/?text=${encodeURIComponent((company.name || "") + " - " + (typeof window !== "undefined" ? window.location.href : ""))}`}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-bez-link-zewn=""
+                onClick={() => udostepnij("whatsapp")}
                 className="flex flex-col items-center gap-2 p-3 rounded-xl hover:bg-green-50 transition-colors"
               >
                 <div className="w-12 h-12 rounded-full bg-[#25D366] flex items-center justify-center">
@@ -942,6 +968,7 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
               </a>
               <a
                 href={`mailto:?subject=${encodeURIComponent("Polecam: " + (company.name || ""))}&body=${encodeURIComponent((company.name || "") + "\n\n" + (typeof window !== "undefined" ? window.location.href : ""))}`}
+                onClick={() => udostepnij("email")}
                 className="flex flex-col items-center gap-2 p-3 rounded-xl hover:bg-orange-50 transition-colors"
               >
                 <div className="w-12 h-12 rounded-full bg-[#EA4335] flex items-center justify-center">
@@ -953,6 +980,7 @@ export default function CompanyPageClient({ company: initialCompany, slug }: Pro
                 type="button"
                 onClick={async () => {
                   if (typeof window !== "undefined") {
+                    udostepnij("kopiuj");
                     await navigator.clipboard.writeText(window.location.href);
                     setShareCopied(true);
                     setTimeout(() => setShareCopied(false), 2000);

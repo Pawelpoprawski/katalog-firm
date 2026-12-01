@@ -4,6 +4,7 @@
  *   Audyt SEO 01.11.2026: 115 ze 190 profili miało < 150 słów i mało linków wewnętrznych. Niczego nie dopisujemy
  *   o firmie spoza bazy.
  * Przy zmianie: dane z backendu GET /companies/?category_id= (lista bez zdjęć), adresy firm /firma/<slug>.
+ *   Komponent serwerowy - zdarzenia Umami przez atrybuty data-zdarzenie (obsługuje je nasłuch z lib/track.ts).
  * AUTO używany przez: frontend/src/app/firma/[slug]/page.tsx
  */
 import Link from "next/link";
@@ -71,7 +72,7 @@ export default async function InfoFirmy({ company }: { company: Firma }) {
             {kat && (
               <>
                 <dt className="text-[#888]">Kategoria</dt>
-                <dd>{company.category_slug ? <Link href={`/kategoria/${company.category_slug}`} className="font-semibold text-[#0D2240] hover:text-[#E1002A]">{kat}</Link> : kat}</dd>
+                <dd>{company.category_slug ? <Link href={`/kategoria/${company.category_slug}`} data-zdarzenie="katalog_kategoria_klik" data-zdarzenie-kategoria={company.category_slug} data-zdarzenie-z="firma_info" className="font-semibold text-[#0D2240] hover:text-[#E1002A]">{kat}</Link> : kat}</dd>
               </>
             )}
             {miejsce && (<><dt className="text-[#888]">Lokalizacja</dt><dd className="text-[#1A1A1A]">{miejsce}</dd></>)}
@@ -88,13 +89,13 @@ export default async function InfoFirmy({ company }: { company: Firma }) {
             <ul className="mt-3 space-y-2 text-sm">
               {inne.map((f) => (
                 <li key={f.id}>
-                  <Link href={`/firma/${f.slug}`} className="font-semibold text-[#0D2240] hover:text-[#E1002A]">{f.name}</Link>
+                  <Link href={`/firma/${f.slug}`} data-zdarzenie="katalog_firma_klik" data-zdarzenie-firma={String(f.id)} data-zdarzenie-z="inne_firmy" data-zdarzenie-od={String(company.id)} className="font-semibold text-[#0D2240] hover:text-[#E1002A]">{f.name}</Link>
                   {f.city ? <span className="text-[#888]"> · {f.city}</span> : null}
                 </li>
               ))}
             </ul>
             {company.category_slug && (
-              <Link href={`/kategoria/${company.category_slug}`} className="mt-4 inline-block text-sm font-semibold text-[#E1002A] hover:underline">
+              <Link href={`/kategoria/${company.category_slug}`} data-zdarzenie="katalog_kategoria_klik" data-zdarzenie-kategoria={company.category_slug} data-zdarzenie-z="firma_inne" className="mt-4 inline-block text-sm font-semibold text-[#E1002A] hover:underline">
                 Wszystkie firmy z kategorii {kat}
               </Link>
             )}

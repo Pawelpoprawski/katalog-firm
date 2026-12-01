@@ -1,7 +1,8 @@
 /** POWIĄZANIA
  * Cel: strona główna katalogu (wyszukiwarka, wyszukiwanie AI, filtry, mapa, lista firm z paginacją).
  * Przy zmianie: API /companies/, /categories/, /companies/ai-search, /companies/batch-view, /settings; powrót
- *   ze strony firmy do tych samych wyników (stan w URL).
+ *   ze strony firmy do tych samych wyników (stan w URL). Zdarzenia Umami (lib/track.ts): katalog_szukaj,
+ *   katalog_ai_szukaj_wyslane/_blad, katalog_firma_klik, katalog_mapa_firma_klik, katalog_lista_strona_klik itd.
  * AUTO adres strony: /
  */
 "use client";
@@ -17,6 +18,7 @@ import GoogleMap from "@/components/GoogleMap";
 import { ConsentPlaceholder } from "@/components/ExternalGate";
 import { useConsent } from "@/lib/consent";
 import Pagination from "@/components/Pagination";
+import { track } from "@/lib/track";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 const googleMapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY;
@@ -128,8 +130,21 @@ export default function HomePage() {
   };
 
   const goToAdd = () => {
+    track("katalog_firma_dodaj_cta_klik", { z: "hero" });
     router.push(`/dodaj`);
   };
+
+  // Kliknięcie firmy na mapie (pinezka albo lista z klastra) - osobne zdarzenie, żeby odróżnić od listy.
+  const goToCompanyFromMap = (slug?: string, id?: number) => {
+    track("katalog_mapa_firma_klik", { firma: id ?? slug ?? "" });
+    goToCompany(slug, id);
+  };
+
+  // Filtry z panelu pod hero (fraza na żywo, branża): zdarzenie katalog_szukaj dopiero po zmianie przez użytkownika
+  // (nie przy wejściu i nie przy odtwarzaniu stanu po powrocie ze strony firmy), raz na „uspokojone” zapytanie.
+  const filtrUzytkownikaRef = useRef(false);
+  const setSearchQueryUser = (q: string) => { filtrUzytkownikaRef.current = true; setSearchQuery(q); };
+  const setSelectedCategoryUser = (c: number | null) => { filtrUzytkownikaRef.current = true; setSelectedCategory(c); };
 
   const resolveImage = (img?: string) => resolveImageUrl(img, apiUrl);
 
@@ -186,16 +201,21 @@ export default function HomePage() {
       return;
     }
     setSearchLoading(true);
+    track("katalog_szukaj", { z_fraza: true, zrodlo: "hero", kategoria: selectedCategory ?? "wszystkie" });
     let aiList: number[] = [];
+    let aiOk = false;
+    let aiStatus = 0;
     try {
       const res = await fetch(`${apiUrl}/companies/ai-search`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query }),
       });
+      aiStatus = res.status;
       if (res.ok) {
         const data = await res.json();
         aiList = Array.isArray(data.ids) ? data.ids : [];
+        aiOk = true;
       }
     } catch {
       /* AI failure — fall back to substring only */
@@ -217,6 +237,8 @@ export default function HomePage() {
     // Merge: AI first, substring after (no duplicates)
     const aiSet = new Set(aiList);
     const merged = [...aiList, ...substringIds.filter((id) => !aiSet.has(id))];
+    if (aiOk) track("katalog_ai_szukaj_wyslane", { wyniki_ai: aiList.length, wyniki: merged.length });
+    else track("katalog_ai_szukaj_blad", { status: aiStatus, wyniki: merged.length });
 
     setSearchResultIds(merged);
     setSearchLoading(false);
@@ -228,6 +250,7 @@ export default function HomePage() {
   };
 
   const resetSearch = () => {
+    track("katalog_szukaj_wyczysc_klik", { zrodlo: "hero" });
     setSearchResultIds(null);
     setSearchInput("");
   };
@@ -395,6 +418,16 @@ export default function HomePage() {
     setCurrentPage(restoreRef.current?.page || 1);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companies, searchQuery, selectedCanton, selectedCategory, minRating, mapBounds, mapsReady, searchResultIds]);
+
+  // katalog_szukaj z panelu filtrów: 1 s po ostatniej zmianie (nie na każdy znak).
+  useEffect(() => {
+    if (!filtrUzytkownikaRef.current) return;
+    const t = setTimeout(() => {
+      filtrUzytkownikaRef.current = false;
+      track("katalog_szukaj", { z_fraza: !!searchQuery.trim(), zrodlo: "filtr", kategoria: selectedCategory ?? "wszystkie" });
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [searchQuery, selectedCategory]);
 
   const STATE_KEY = "katalog_stan_listy";
   const BACK_KEY = "katalog_powrot_z_firmy";
@@ -583,6 +616,7 @@ export default function HomePage() {
                 {/* Giełda transportu portalu - zwykłe <a>, bo <Link> dokleiłby basePath /katalog-firm */}
                 <a
                   href="/transport/"
+                  onClick={() => track("katalog_transport_klik", { z: "hero" })}
                   className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 font-medium text-white transition-colors hover:border-[#E1002A] hover:bg-[#E1002A]"
                 >
                   Szukasz transportu Polska-Szwajcaria? Porównaj wyceny
@@ -602,7 +636,7 @@ export default function HomePage() {
                 <GoogleMap
                   companies={filteredWithBounds}
                   onBoundsChange={setMapBounds}
-                  onCompanyClick={goToCompany}
+                  onCompanyClick={goToCompanyFromMap}
                   isMobile={isMobile}
                   mapsReady={mapsReady}
                 />
@@ -619,11 +653,11 @@ export default function HomePage() {
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-8">
         <Filters
           searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
+          setSearchQuery={setSearchQueryUser}
           selectedCanton={selectedCanton}
           setSelectedCanton={setSelectedCanton}
           selectedCategory={selectedCategory}
-          setSelectedCategory={setSelectedCategory}
+          setSelectedCategory={setSelectedCategoryUser}
           sortOrder={sortOrder}
           setSortOrder={setSortOrder}
           categories={categories}
@@ -664,7 +698,7 @@ export default function HomePage() {
               <h3 className="font-display text-xl font-bold text-[#0D2240]">Nie znaleziono polskich firm</h3>
               <p className="text-[#555] mt-2 max-w-xs">Zmień filtry lub spróbuj innego wyszukiwania.</p>
               <button
-                onClick={() => { setSearchQuery(""); setSelectedCategory(null); }}
+                onClick={() => { track("katalog_szukaj_wyczysc_klik", { zrodlo: "brak_wynikow" }); setSearchQuery(""); setSelectedCategory(null); }}
                 className="mt-6 font-semibold text-[#E1002A] hover:underline"
               >
                 Wyczyść wszystkie filtry
@@ -673,13 +707,19 @@ export default function HomePage() {
           ) : (
             <div className="space-y-10">
               <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-                {paginatedCompanies.map((item) => {
+                {paginatedCompanies.map((item, idx) => {
                   const categoryName = categories.find(c => c.id === item.category_id)?.name || item.category || "Inne";
                   return (
                     <CompanyCard
                       key={item.id}
                       company={item}
-                      onNavigate={goToCompany}
+                      onNavigate={(slug, id) => {
+                        track("katalog_firma_klik", {
+                          firma: id ?? slug ?? "", z: "lista", poz: (currentPage - 1) * PAGE_SIZE + idx + 1,
+                          wyszukiwanie: searchResultIds !== null,
+                        });
+                        goToCompany(slug, id);
+                      }}
                       resolveImage={resolveImage}
                       trackImpression={trackImpression}
                       categoryName={categoryName}
@@ -691,7 +731,7 @@ export default function HomePage() {
               <Pagination
                 currentPage={currentPage}
                 totalPages={totalPages}
-                onPageChange={setCurrentPage}
+                onPageChange={(p) => { track("katalog_lista_strona_klik", { strona: p }); setCurrentPage(p); }}
               />
             </div>
           )}

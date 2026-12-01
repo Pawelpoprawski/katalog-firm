@@ -1,7 +1,8 @@
 /** POWIĄZANIA
  * Cel: root layout katalogu: wspólny pasek i stopka portalu, menu z API portalu (odświeżane co 10 min), kurs
- *   CHF, weryfikacja Google.
- * Przy zmianie: menu z portalu (PORTAL_MENU_URL -> web /api/menu); basePath /katalog-firm.
+ *   CHF, weryfikacja Google, skrypt Umami z hakiem before-send (lib/umamiMask.ts) i zdarzeniami (UmamiZdarzenia).
+ * Przy zmianie: menu z portalu (PORTAL_MENU_URL -> web /api/menu); basePath /katalog-firm; skrypt Umami i hak
+ *   before-send trzymaj jak w portalu (web/src/app/layout.tsx).
  * AUTO plik specjalny Next.js (layout) - ładowany przez framework, nie przez import
  */
 import type { Metadata } from "next";
@@ -11,6 +12,8 @@ import AppShell from "./AppShell";
 import PortalBar, { type PortalNavItem } from "@/components/PortalBar";
 import PortalFooter from "@/components/PortalFooter";
 import CookieBanner from "@/components/CookieBanner";
+import UmamiZdarzenia from "@/components/UmamiZdarzenia";
+import { UMAMI_BEFORE_SEND } from "@/lib/umamiMask";
 import { SITE_URL } from "@/lib/siteUrl";
 import { SOCIAL } from "@/lib/social";
 
@@ -188,8 +191,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
         {/* Umami self-hosted — jeden wspólny website całej domeny polacyszwajcaria.com
-            (portal + /praca-w-szwajcarii + /katalog-firm). */}
-        <script defer src="https://stats.polacyszwajcaria.com/script.js" data-website-id="483d2f9a-9d4c-4412-8c95-d8fd52cae895" />
+            (portal + /praca-w-szwajcarii + /katalog-firm). before-send (lib/umamiMask.ts, jak w portalu): tokeny
+            z linków /edycja, /archiwizuj, /potwierdz nie trafiają do Umami + stały anonimowy id (psz_vid) tylko przy
+            zgodzie na cookies. Inline skrypt MUSI stać przed skryptem Umami. */}
+        <script dangerouslySetInnerHTML={{ __html: UMAMI_BEFORE_SEND }} />
+        <script defer src="https://stats.polacyszwajcaria.com/script.js" data-website-id="483d2f9a-9d4c-4412-8c95-d8fd52cae895" data-before-send="__pszUmamiMask" />
       </head>
       <body className={`${roboto.variable} ${robotoSlab.variable} bg-white text-slate-900 antialiased font-sans`}>
         <PortalBar nav={portalNav} chfRate={chfRate} />
@@ -197,6 +203,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <PortalFooter />
         {/* Baner zgody na pliki cookie - wybór wspólny z portalem i pracą (ciasteczko psz_consent) */}
         <CookieBanner />
+        {/* Zdarzenia Umami: link_zewn, data-zdarzenie, identify po zmianie zgody (lib/track.ts) */}
+        <UmamiZdarzenia />
       </body>
     </html>
   );

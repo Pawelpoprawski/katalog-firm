@@ -14,6 +14,15 @@
    **Nowe źródło danych / sekret -> obowiązkowo do `web/scripts/backup.sh`.**
 6. Na koniec: `cd frontend && npx tsc --noEmit`.
 
+## Zasada nr 2: zdarzenia Umami (obowiązkowo przy nowej funkcji)
+
+Każda nowa strona/funkcja/formularz/przycisk akcji od razu dostaje zdarzenia Umami przez `frontend/src/lib/track.ts`
+(`track(nazwa, data)`; w komponentach serwerowych atrybut `data-zdarzenie="..."` + `data-zdarzenie-<klucz>`), bo panel
+„Ścieżki użytkowników” w adminie portalu na nich się opiera. Konwencja: małe litery ASCII, `<dzial>_<obiekt>_<akcja>`,
+dział `katalog`, max 50 znaków; akcja `klik` = zamiar, `wyslane`/`wyslana`/`wyslany` = sukces potwierdzony odpowiedzią
+API, `blad` = błąd. W `data` żadnych danych osobowych ani tokenów (tylko id firmy/kategorii, typ, tryb, liczby).
+Linki kontaktowe firmy oznaczaj `data-bez-link-zewn` (inaczej liczą się podwójnie jako `link_zewn`).
+
 ## Stan aktualny (07.10.2026) - ma pierwszeństwo przed opisem poniżej
 
 Produkcja to `https://polacyszwajcaria.com/katalog-firm` (katalog-firm.ch = 301), katalog na serwerze

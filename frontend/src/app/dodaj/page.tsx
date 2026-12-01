@@ -1,7 +1,8 @@
 /** POWIĄZANIA
  * Cel: formularz dodania firmy (dane, kategoria, adres z mapą, zdjęcia).
  * Przy zmianie: API POST /companies/ (walidacja w security_middleware.py); zdjęcia -> image_utils.py; po
- *   zapisie draft publikowany przez scheduler.
+ *   zapisie draft publikowany przez scheduler. Lejek Umami (lib/track.ts): katalog_firma_dodaj_krok_klik ->
+ *   katalog_firma_dodaj_klik -> katalog_firma_dodaj_wyslane / _blad (bez danych osobowych - tylko kategoria, kanton, liczby).
  * AUTO adres strony: /dodaj
  */
 "use client";
@@ -10,6 +11,7 @@ import { useConsent } from "@/lib/consent";
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { track } from "@/lib/track";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
@@ -220,9 +222,11 @@ export default function AddCompanyPage() {
     const errs = validateStep(step);
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
+      track("katalog_firma_dodaj_walidacja_blad", { krok: step + 1, pola: Object.keys(errs).join(",") });
       scrollTop();
       return;
     }
+    track("katalog_firma_dodaj_krok_klik", { krok: step + 2 }); // numer kroku (1-4), na który przechodzi: 2-4
     goNext();
   };
 
@@ -290,6 +294,7 @@ export default function AddCompanyPage() {
     }
     setSubmitStatus("loading");
     setSubmitError("");
+    track("katalog_firma_dodaj_klik");
     try {
       const imgUrl = await convertBlobUrlToBase64(mainPhoto);
       const extraUrls = previews.filter((url) => url !== mainPhoto);
@@ -331,9 +336,14 @@ export default function AddCompanyPage() {
 
       if (!res.ok) {
         const text = await res.text();
+        track("katalog_firma_dodaj_blad", { status: res.status });
         throw new Error(`(${res.status}) ${text || "Błąd tworzenia firmy"}`);
       }
       const createdCompany = await res.json();
+      track("katalog_firma_dodaj_wyslane", {
+        firma: createdCompany.id ?? "", kategoria: category_id ?? "brak", kanton: form.canton || "brak",
+        zdjecia: 1 + photos.length, www: !!form.website, telefon: !!form.phone,
+      });
       setCreatedCompanyId(createdCompany.id);
       setCreatedCompanySlug(createdCompany.slug || null);
       if (createdCompany.edit_token) {
@@ -341,6 +351,7 @@ export default function AddCompanyPage() {
       }
       setSubmitStatus("success");
     } catch (err: any) {
+      if (!/^\(\d+\)/.test(err?.message || "")) track("katalog_firma_dodaj_blad", { status: 0 }); // sieć / zdjęcia
       setSubmitStatus("error");
       setSubmitError(err.message || "Nie udało się zapisać. Upewnij się, że backend działa.");
     }
@@ -426,6 +437,7 @@ export default function AddCompanyPage() {
                   <button
                     onClick={() => {
                       const link = `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH || ""}/edycja/${createdEditToken}`;
+                      track("katalog_edycja_link_kopiuj_klik");
                       navigator.clipboard.writeText(link);
                       alert("Skopiowano link do schowka!");
                     }}

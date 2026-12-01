@@ -86,6 +86,8 @@ export default function HowItWorksPage() {
         <div className="text-center">
           <Link
             href="/dodaj"
+            data-zdarzenie="katalog_firma_dodaj_cta_klik"
+            data-zdarzenie-z="jak_to_dziala"
             className="btn-hays text-base px-8 py-4"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -151,7 +153,7 @@ export default function HowItWorksPage() {
               Dołącz do ponad 100 polskich firm już obecnych w katalogu i zacznij zdobywać nowych klientów.
             </p>
             <div>
-              <Link href="/dodaj" className="btn-hays text-base px-8 py-4">
+              <Link href="/dodaj" data-zdarzenie="katalog_firma_dodaj_cta_klik" data-zdarzenie-z="jak_to_dziala_dol" className="btn-hays text-base px-8 py-4">
                 Dodaj firmę — to trwa 5 minut
               </Link>
             </div>

@@ -1,6 +1,6 @@
 /** POWIĄZANIA
  * Cel: rejestracja konta katalogu.
- * Przy zmianie: API /auth/register.
+ * Przy zmianie: API /auth/register. Zdarzenia Umami katalog_konto_rejestracja_* (lib/track.ts).
  * AUTO adres strony: /rejestracja
  */
 "use client";
@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { track } from "@/lib/track";
 
 export default function RegisterPage() {
   const [email, setEmail] = useState("");
@@ -31,9 +32,11 @@ export default function RegisterPage() {
       });
 
       if (!res.ok) {
+        track("katalog_konto_rejestracja_blad", { status: res.status });
         const data = await res.json();
         throw new Error(data.detail || "Błąd rejestracji");
       }
+      track("katalog_konto_rejestracja_wyslana");
 
       const user = await res.json();
       // Store user in localStorage
