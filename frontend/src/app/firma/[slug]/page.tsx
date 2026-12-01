@@ -74,7 +74,7 @@ async function obrazekOg(company: { img?: string | null; updated_at?: string | n
   const img = company.img || "";
   if (!img) return { url: `${SITE_URL}/og.png`, wymiary: true };
   if (!img.startsWith("/images/")) return { url: img, wymiary: false };
-  const v = company.updated_at ? `?v=${encodeURIComponent(String(company.updated_at).replace(/\D/g, "").slice(0, 14))}` : "";
+  const v = company.updated_at ? `?w=${encodeURIComponent(String(company.updated_at).replace(/\D/g, "").slice(0, 14))}` : "";
   if (img.endsWith(".webp")) {
     const og = img.replace(/\.webp$/, ".og.jpg");
     try {
