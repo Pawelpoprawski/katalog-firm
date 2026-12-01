@@ -180,12 +180,13 @@ _Wygenerowane automatycznie. Odśwież: `python scripts/powiazania.py`._
 | `backend/clear_cache.py` | — | `backend/routers/admin.py`<br>`backend/routers/companies.py`<br>`backend/scheduler.py` |
 | `backend/email_service.py` | `backend/settings.py` | `backend/routers/companies.py` |
 | `backend/geocoding.py` | — | — |
-| `backend/image_utils.py` | — | `backend/routers/companies.py` |
+| `backend/image_utils.py` | — | `backend/og_backfill.py`<br>`backend/routers/companies.py` |
 | `backend/ip_blacklist.py` | — | `backend/main.py`<br>`backend/routers/admin.py` |
 | `backend/linki.py` | — | `backend/storage.py`<br>`scripts/seo_katalog_2026_11.py` |
 | `backend/main.py` | `backend/ip_blacklist.py`<br>`backend/routers/__init__.py`<br>`backend/routers/admin.py`<br>`backend/routers/ai_search.py`<br>`backend/routers/auth.py`<br>`backend/routers/categories.py`<br>`backend/routers/companies.py`<br>`backend/routers/reports.py`<br>`backend/routers/reviews.py`<br>`backend/scheduler.py`<br>`backend/security_middleware.py`<br>`backend/settings.py`<br>`backend/storage.py` | — |
 | `backend/migrate_coordinates.py` | `backend/settings.py`<br>`backend/storage.py` | — |
 | `backend/migrate_images.py` | — | — |
+| `backend/og_backfill.py` | `backend/image_utils.py` | — |
 | `backend/routers/__init__.py` | `backend/routers/auth.py`<br>`backend/routers/categories.py`<br>`backend/routers/companies.py`<br>`backend/routers/reviews.py` | `backend/main.py` |
 | `backend/routers/admin.py` | `backend/clear_cache.py`<br>`backend/ip_blacklist.py`<br>`backend/scheduler.py`<br>`backend/settings.py`<br>`backend/storage.py` | `backend/main.py` |
 | `backend/routers/ai_search.py` | `backend/security_middleware.py` | `backend/main.py` |

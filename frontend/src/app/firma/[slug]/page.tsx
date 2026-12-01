@@ -1,7 +1,9 @@
 /** POWIĄZANIA
  * Cel: strona firmy /firma/<slug> (SSR, metadane SEO, ISR 300 s) - kanoniczna; pod profilem serwerowy blok
  *   InfoFirmy (fakty z bazy + inne firmy z kategorii i kantonu).
- * Przy zmianie: slug zostaje po zmianie nazwy firmy (np. pks-finanz-gmbh); linkują tu portal i newsletter. Canonical
+ * Przy zmianie: og:image = company_<id>_main_0.og.jpg z backendu (backend/image_utils.make_og_jpeg; stare firmy
+ *   backend/og_backfill.py), gdy go brak - zdjęcie firmy, potem og.png. Po zmianie: Scrape Again w debuggerze FB.
+ *   Slug zostaje po zmianie nazwy firmy (np. pks-finanz-gmbh); linkują tu portal i newsletter. Canonical
  *   = company.slug (stare slugi z „ł”/Unicode przekierowuje src/middleware.ts). Tytuł max ~65 znaków (audyt SEO 01.11.2026).
  * AUTO adres strony: /firma/[slug]
  */
@@ -64,6 +66,25 @@ function tytulFirmy(nazwa: string, kat: string, miasto: string): string | { abso
   return { absolute: (ciete.includes(" ") ? ciete.slice(0, ciete.lastIndexOf(" ")) : ciete).replace(/[\s,.\-|:]+$/, "") };
 }
 
+/** og:image do udostępnień (Facebook, WhatsApp). Najpierw JPEG 1200x630 ze zdjęcia firmy (backend robi go obok
+ * company_<id>_main_0.webp jako .og.jpg - Facebook słabo radzi sobie z WebP i kwadratem opisanym jako 1200x630),
+ * potem samo zdjęcie firmy (bez podawania wymiarów), na końcu og.png katalogu. ?v= z updated_at, bo plik po zmianie
+ * zdjęcia ma tę samą nazwę, a Facebook i Cloudflare trzymają obrazek po adresie. */
+async function obrazekOg(company: { img?: string | null; updated_at?: string | null }): Promise<{ url: string; wymiary: boolean }> {
+  const img = company.img || "";
+  if (!img) return { url: `${SITE_URL}/og.png`, wymiary: true };
+  if (!img.startsWith("/images/")) return { url: img, wymiary: false };
+  const v = company.updated_at ? `?v=${encodeURIComponent(String(company.updated_at).replace(/\D/g, "").slice(0, 14))}` : "";
+  if (img.endsWith(".webp")) {
+    const og = img.replace(/\.webp$/, ".og.jpg");
+    try {
+      const r = await fetch(`${apiUrl}${og}`, { method: "HEAD", next: { revalidate: 300 } });
+      if (r.ok) return { url: `${SITE_URL}/api${og}${v}`, wymiary: true };
+    } catch { /* brak pliku OG - zostaje zdjęcie */ }
+  }
+  return { url: `${SITE_URL}/api${img}${v}`, wymiary: false };
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const company = await getCompany(params.slug);
   if (!company) {
@@ -100,10 +121,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     location,
   ].filter((k) => k && k.length > 1);
 
-  // OG image: prefer company's own image, fallback to brand OG (1200x630)
-  const ogImage = company.img
-    ? (company.img.startsWith("/images/") ? `${SITE_URL}/api${company.img}` : company.img)
-    : `${SITE_URL}/og.png`;
+  const og = await obrazekOg(company);
+  const ogImage = og.url;
 
   return {
     title,
@@ -116,7 +135,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: adres,
       siteName: "Katalog Firm Polonijnych w Szwajcarii",
       locale: "pl_PL",
-      images: [{ url: ogImage, width: 1200, height: 630, alt: `${company.name} — ${categoryName} w ${location}` }],
+      images: [{ url: ogImage, ...(og.wymiary ? { width: 1200, height: 630 } : {}), alt: `${company.name} - ${categoryName} w ${location}` }],
     },
     twitter: {
       card: "summary_large_image",
